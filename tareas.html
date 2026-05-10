@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis Tareas</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+    color: #333;
+  }
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    overflow: hidden;
+  }
+  header {
+    background: #4a5568;
+    color: #fff;
+    padding: 24px 28px;
+  }
+  header h1 { font-size: 24px; margin-bottom: 4px; }
+  header p { opacity: 0.85; font-size: 14px; }
+  .stats {
+    display: flex;
+    gap: 16px;
+    margin-top: 12px;
+    font-size: 13px;
+  }
+  .stat { background: rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 12px; }
+
+  .form {
+    padding: 20px 28px;
+    border-bottom: 1px solid #e2e8f0;
+    display: grid;
+    grid-template-columns: 1fr 140px 130px 90px;
+    gap: 10px;
+  }
+  .form input, .form select {
+    padding: 10px 12px;
+    border: 1px solid #cbd5e0;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .form input:focus, .form select:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
+  }
+  .form button {
+    background: #667eea;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .form button:hover { background: #5a6fd8; }
+
+  .filters {
+    padding: 14px 28px;
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f7fafc;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 6px 14px;
+    border: 1px solid #cbd5e0;
+    background: #fff;
+    border-radius: 16px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: #667eea; color: #667eea; }
+  .filter-btn.active {
+    background: #667eea;
+    color: #fff;
+    border-color: #667eea;
+  }
+
+  .list { padding: 8px 0; min-height: 200px; }
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: #a0aec0;
+  }
+  .empty span { font-size: 48px; display: block; margin-bottom: 12px; }
+
+  .task {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 28px;
+    border-bottom: 1px solid #f1f5f9;
+    transition: background 0.1s;
+  }
+  .task:hover { background: #f9fafb; }
+  .task:last-child { border-bottom: none; }
+
+  .task input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: #667eea;
+    flex-shrink: 0;
+  }
+
+  .task-body { flex: 1; min-width: 0; }
+  .task-title {
+    font-size: 15px;
+    margin-bottom: 4px;
+    word-break: break-word;
+  }
+  .task-meta {
+    display: flex;
+    gap: 10px;
+    font-size: 12px;
+    color: #718096;
+    flex-wrap: wrap;
+  }
+  .badge {
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 500;
+  }
+  .badge.cat-trabajo { background: #bee3f8; color: #2c5282; }
+  .badge.cat-personal { background: #c6f6d5; color: #22543d; }
+  .badge.cat-estudio { background: #fefcbf; color: #744210; }
+  .badge.cat-casa { background: #fed7d7; color: #742a2a; }
+  .badge.cat-otra { background: #e2e8f0; color: #2d3748; }
+  .badge.pri-alta { background: #fed7d7; color: #c53030; }
+  .badge.pri-media { background: #feebc8; color: #c05621; }
+  .badge.pri-baja { background: #c6f6d5; color: #2f855a; }
+  .badge.fecha { background: #edf2f7; color: #4a5568; }
+  .badge.fecha.vencida { background: #fed7d7; color: #c53030; font-weight: 600; }
+  .badge.fecha.hoy { background: #fefcbf; color: #744210; font-weight: 600; }
+
+  .task.done .task-title {
+    text-decoration: line-through;
+    color: #a0aec0;
+  }
+
+  .delete-btn {
+    background: transparent;
+    border: none;
+    color: #cbd5e0;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.15s;
+  }
+  .delete-btn:hover { color: #e53e3e; background: #fed7d7; }
+
+  @media (max-width: 600px) {
+    .form { grid-template-columns: 1fr; }
+    .task { padding: 14px 16px; }
+    .form, .filters, header { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Mis Tareas</h1>
+      <p>Organiza lo que tienes que hacer hoy</p>
+      <div class="stats">
+        <span class="stat" id="stat-total">0 totales</span>
+        <span class="stat" id="stat-pendientes">0 pendientes</span>
+        <span class="stat" id="stat-hechas">0 hechas</span>
+      </div>
+    </header>
+
+    <form class="form" id="form">
+      <input type="text" id="titulo" placeholder="¿Qué tienes que hacer?" required>
+      <select id="categoria">
+        <option value="trabajo">Trabajo</option>
+        <option value="personal" selected>Personal</option>
+        <option value="estudio">Estudio</option>
+        <option value="casa">Casa</option>
+        <option value="otra">Otra</option>
+      </select>
+      <select id="prioridad">
+        <option value="alta">Prioridad alta</option>
+        <option value="media" selected>Prioridad media</option>
+        <option value="baja">Prioridad baja</option>
+      </select>
+      <input type="date" id="fecha">
+      <button type="submit" style="grid-column: 1 / -1;">Agregar tarea</button>
+    </form>
+
+    <div class="filters">
+      <button class="filter-btn active" data-filter="todas">Todas</button>
+      <button class="filter-btn" data-filter="pendientes">Pendientes</button>
+      <button class="filter-btn" data-filter="hechas">Hechas</button>
+      <button class="filter-btn" data-filter="hoy">Para hoy</button>
+      <button class="filter-btn" data-filter="vencidas">Vencidas</button>
+    </div>
+
+    <div class="list" id="list"></div>
+  </div>
+
+<script>
+  const STORAGE_KEY = 'mis_tareas_v1';
+  let tareas = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let filtroActivo = 'todas';
+
+  const form = document.getElementById('form');
+  const tituloInput = document.getElementById('titulo');
+  const categoriaInput = document.getElementById('categoria');
+  const prioridadInput = document.getElementById('prioridad');
+  const fechaInput = document.getElementById('fecha');
+  const list = document.getElementById('list');
+
+  function guardar() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tareas));
+  }
+
+  function hoyISO() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+
+  function formatearFecha(fecha) {
+    if (!fecha) return null;
+    const hoy = hoyISO();
+    if (fecha === hoy) return { texto: 'Hoy', clase: 'hoy' };
+    if (fecha < hoy) return { texto: 'Vencida ' + fecha, clase: 'vencida' };
+    const d = new Date(fecha + 'T00:00:00');
+    const opciones = { day: 'numeric', month: 'short' };
+    return { texto: d.toLocaleDateString('es', opciones), clase: '' };
+  }
+
+  function ordenar(arr) {
+    const prioridadOrden = { alta: 0, media: 1, baja: 2 };
+    return arr.slice().sort((a, b) => {
+      if (a.hecha !== b.hecha) return a.hecha ? 1 : -1;
+      if (a.fecha && b.fecha && a.fecha !== b.fecha) return a.fecha.localeCompare(b.fecha);
+      if (a.fecha && !b.fecha) return -1;
+      if (!a.fecha && b.fecha) return 1;
+      return prioridadOrden[a.prioridad] - prioridadOrden[b.prioridad];
+    });
+  }
+
+  function filtrar(arr) {
+    const hoy = hoyISO();
+    if (filtroActivo === 'pendientes') return arr.filter(t => !t.hecha);
+    if (filtroActivo === 'hechas') return arr.filter(t => t.hecha);
+    if (filtroActivo === 'hoy') return arr.filter(t => !t.hecha && t.fecha === hoy);
+    if (filtroActivo === 'vencidas') return arr.filter(t => !t.hecha && t.fecha && t.fecha < hoy);
+    return arr;
+  }
+
+  function render() {
+    const total = tareas.length;
+    const hechas = tareas.filter(t => t.hecha).length;
+    document.getElementById('stat-total').textContent = total + ' totales';
+    document.getElementById('stat-pendientes').textContent = (total - hechas) + ' pendientes';
+    document.getElementById('stat-hechas').textContent = hechas + ' hechas';
+
+    const visibles = ordenar(filtrar(tareas));
+
+    if (visibles.length === 0) {
+      const mensaje = tareas.length === 0
+        ? 'Empieza agregando tu primera tarea arriba'
+        : 'No hay tareas en este filtro';
+      list.innerHTML = '<div class="empty"><span>✓</span>' + mensaje + '</div>';
+      return;
+    }
+
+    list.innerHTML = visibles.map(t => {
+      const fechaInfo = formatearFecha(t.fecha);
+      const fechaBadge = fechaInfo ? '<span class="badge fecha ' + fechaInfo.clase + '">' + fechaInfo.texto + '</span>' : '';
+      const titleEsc = t.titulo.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      return '<div class="task ' + (t.hecha ? 'done' : '') + '">' +
+        '<input type="checkbox" ' + (t.hecha ? 'checked' : '') + ' data-id="' + t.id + '" class="check">' +
+        '<div class="task-body">' +
+          '<div class="task-title">' + titleEsc + '</div>' +
+          '<div class="task-meta">' +
+            '<span class="badge cat-' + t.categoria + '">' + t.categoria + '</span>' +
+            '<span class="badge pri-' + t.prioridad + '">' + t.prioridad + '</span>' +
+            fechaBadge +
+          '</div>' +
+        '</div>' +
+        '<button class="delete-btn" data-id="' + t.id + '" title="Eliminar">×</button>' +
+      '</div>';
+    }).join('');
+
+    list.querySelectorAll('.check').forEach(el => {
+      el.addEventListener('change', e => {
+        const id = e.target.dataset.id;
+        const t = tareas.find(x => x.id === id);
+        if (t) { t.hecha = e.target.checked; guardar(); render(); }
+      });
+    });
+    list.querySelectorAll('.delete-btn').forEach(el => {
+      el.addEventListener('click', e => {
+        const id = e.currentTarget.dataset.id;
+        tareas = tareas.filter(x => x.id !== id);
+        guardar(); render();
+      });
+    });
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const titulo = tituloInput.value.trim();
+    if (!titulo) return;
+    tareas.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      titulo,
+      categoria: categoriaInput.value,
+      prioridad: prioridadInput.value,
+      fecha: fechaInput.value || null,
+      hecha: false,
+      creada: new Date().toISOString()
+    });
+    guardar();
+    tituloInput.value = '';
+    fechaInput.value = '';
+    tituloInput.focus();
+    render();
+  });
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      filtroActivo = btn.dataset.filter;
+      render();
+    });
+  });
+
+  render();
+  tituloInput.focus();
+</script>
+</body>
+</html>
