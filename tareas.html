@@ -74,7 +74,20 @@
     border-bottom: 1px solid #e2e8f0;
     background: #f7fafc;
     flex-wrap: wrap;
+    align-items: center;
   }
+  .spacer { flex: 1; }
+  .io-btn {
+    padding: 6px 12px;
+    border: 1px solid #cbd5e0;
+    background: #fff;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .io-btn:hover { border-color: #4a5568; background: #edf2f7; }
   .filter-btn {
     padding: 6px 14px;
     border: 1px solid #cbd5e0;
@@ -208,6 +221,10 @@
       <button class="filter-btn" data-filter="hechas">Hechas</button>
       <button class="filter-btn" data-filter="hoy">Para hoy</button>
       <button class="filter-btn" data-filter="vencidas">Vencidas</button>
+      <span class="spacer"></span>
+      <button class="io-btn" id="btn-export" title="Descargar tareas como archivo JSON">↓ Exportar</button>
+      <button class="io-btn" id="btn-import" title="Cargar tareas desde un archivo JSON">↑ Importar</button>
+      <input type="file" id="file-input" accept=".json,application/json" style="display:none">
     </div>
 
     <div class="list" id="list"></div>
@@ -342,6 +359,62 @@
       filtroActivo = btn.dataset.filter;
       render();
     });
+  });
+
+  document.getElementById('btn-export').addEventListener('click', () => {
+    const datos = JSON.stringify(tareas, null, 2);
+    const blob = new Blob([datos], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const fecha = hoyISO();
+    a.href = url;
+    a.download = 'tareas-' + fecha + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  const fileInput = document.getElementById('file-input');
+  document.getElementById('btn-import').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const importadas = JSON.parse(ev.target.result);
+        if (!Array.isArray(importadas)) throw new Error('El archivo no contiene una lista de tareas');
+        const validas = importadas.filter(t => t && typeof t.titulo === 'string');
+        if (validas.length === 0) { alert('No se encontraron tareas válidas en el archivo'); return; }
+        const opcion = confirm(
+          'Se encontraron ' + validas.length + ' tareas en el archivo.\n\n' +
+          'Aceptar = AGREGAR a las tareas actuales\n' +
+          'Cancelar = REEMPLAZAR todas las tareas actuales'
+        );
+        if (opcion) {
+          const idsExistentes = new Set(tareas.map(t => t.id));
+          validas.forEach(t => {
+            if (!t.id || idsExistentes.has(t.id)) {
+              t.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+            }
+            if (typeof t.hecha !== 'boolean') t.hecha = false;
+            if (!t.categoria) t.categoria = 'otra';
+            if (!t.prioridad) t.prioridad = 'media';
+          });
+          tareas = tareas.concat(validas);
+        } else {
+          if (!confirm('¿Seguro que quieres BORRAR las ' + tareas.length + ' tareas actuales y cargar las nuevas?')) return;
+          tareas = validas;
+        }
+        guardar();
+        render();
+      } catch (err) {
+        alert('Error al leer el archivo: ' + err.message);
+      }
+      fileInput.value = '';
+    };
+    reader.readAsText(file);
   });
 
   render();
